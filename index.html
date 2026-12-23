@@ -6,6 +6,7 @@
   <title>Trace — Clear Personal Finance &amp; Issue Tracker</title>
   <meta name="description" content="A minimalist dark personal finance web app to record spending, spot money leaks, reconcile balances, and plan ahead with clarity." />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://js.puter.com/v2/"></script>
   <style>
     * { box-sizing: border-box; }
 
@@ -2073,8 +2074,9 @@
     function updateAIModeBadge() {
       const badge = document.getElementById("ai-mode-badge");
       if (!badge) return;
-      const hasKey = Boolean(getGeminiKey());
-      badge.textContent = hasKey ? "Gemini + Live Math" : "Built-in Free";
+      if (getGeminiKey()) badge.textContent = "Gemini API";
+      else if (typeof puter !== "undefined" && puter.ai && puter.ai.chat) badge.textContent = "Live AI · Free";
+      else badge.textContent = "Built-in Free";
     }
 
     function toggleAIPanel(force) {
@@ -2108,7 +2110,7 @@
       } catch {}
       updateAIModeBadge();
       document.getElementById("ai-settings-box").classList.add("hidden");
-      showToast(key ? "Gemini API key saved locally" : "Switched to Built-in Free AI");
+      showToast(key ? "Gemini API key saved locally" : "Using free Live AI");
     }
 
     function clearAIChat() {
@@ -2134,7 +2136,6 @@
       askTraceAI(q);
     }
 
-    // Parse human numbers like "10k", "2.5k", "RM 1,200", "$500", "15000"
     function extractMoneyNumber(text) {
       const cleaned = String(text || "").replace(/,/g, "");
       const m = cleaned.match(/(?:rm|myr|usd|sgd|eur|gbp|\$|€|£)?\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i);
@@ -2160,9 +2161,27 @@
     }
 
     function formatAIMarkdown(str) {
-      return escapeHtml(str)
+      const lines = escapeHtml(str).split(/\r?\n/);
+      let html = "";
+      let inList = false;
+      const fmtInline = (s) => s
+        .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-white/10 text-zinc-100 font-mono text-[11px]">$1</code>')
         .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
         .replace(/\*(.+?)\*/g, '<em class="text-zinc-200">$1</em>');
+
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        const bullet = line.match(/^(?:[-*•]|\d+\.)\s+(.+)$/);
+        if (bullet) {
+          if (!inList) { html += '<ul class="space-y-1 my-1.5 pl-3 list-disc text-zinc-300">'; inList = true; }
+          html += `<li>${fmtInline(bullet[1])}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          if (line) html += `<p class="mb-1.5 last:mb-0">${fmtInline(line)}</p>`;
+        }
+      });
+      if (inList) html += "</ul>";
+      return html || escapeHtml(str);
     }
 
     function renderAIMessages() {
@@ -2426,46 +2445,141 @@
         }
       }
 
-      // 9. FORECAST / BALANCE / SUMMARY FALLBACK
+      // 9. CONVERSATIONAL / META QUESTIONS (offline/fallback safety net)
+      if (/(?:free|paid|pay|cost|price|pricing|subscription|charge me)/.test(lower)) {
+        return {
+          headline: "Yes — 100% Free",
+          text: "**Trace** and **Trace AI** are completely free to use with no paid plan or credit card required.",
+          bullets: [
+            "Your financial records are saved privately in your own browser (`localStorage`), with free CSV & JSON backup.",
+            "On the live site, Trace AI uses free AI models via **Puter.js** (or you can optionally paste a free Google AI Studio Gemini key in `⚙`)."
+          ]
+        };
+      }
+
+      if (/^(?:hi|hello|hey|yo|good morning|good afternoon|good evening|hola)\b/.test(lower)) {
+        return {
+          headline: "Hey there!",
+          text: `I'm **Trace AI** — your personal finance assistant. Right now your ${m.short} balance is **${fmtMoney(data.carry.closing)}** with **${data.activeIssues.length}** flagged items.`,
+          bullets: [
+            "Ask me anything about your spending, goals, or savings plans!",
+            "Or type *\"Log 25 coffee\"* to record a spend directly."
+          ]
+        };
+      }
+
+      if (/(?:who are you|what can you do|help|how do you work|privacy|data safe|stored)/.test(lower)) {
+        return {
+          headline: "About Trace AI",
+          text: "I analyze your live income, expenses, budgets, recurring bills, and goals in real time—while keeping your financial data private inside your own browser.",
+          bullets: [
+            "**Goal math:** *\"How much can I spend today if I want to save 10k a year?\"*",
+            "**Decisions:** *\"Can I afford a RM 2,000 purchase?\"*",
+            "**Diagnostics:** *\"Why is my bank balance off?\"* or *\"Where am I leaking money?\"*",
+            "**Quick logging:** *\"Log RM 30 dinner\"*"
+          ]
+        };
+      }
+
+      // 10. GENERAL SUMMARY FALLBACK
       return {
         headline: `${fmtMoney(data.carry.closing)} Balance`,
         text: `In **${m.label}**, you earned **${fmtMoney(data.totalIncome)}**, spent **${fmtMoney(data.totalSpent)}**, and saved **${data.savingsRate}%** (**${fmtMoney(data.netCashflow, true)}**).`,
         bullets: [
           `Safe daily spend right now: **${fmtMoney(data.safeDailyLimit)}/day** (${data.remainingDays} days left)`,
           `Active issues flagged: **${data.activeIssues.length}**`,
-          `Try asking: *"How much can I spend today if I want to save 10k a year?"* or *"Can I afford RM 400?"*`
+          `Ask me anything specific—like *"How much can I spend today to save 10k a year?"* or *"Can I afford RM 400?"*`
         ]
       };
     }
 
+    function buildFinancialSystemPrompt() {
+      const m = currentMonth();
+      const d = analyzeMonth(m);
+      const cats = Object.entries(state.budgets)
+        .map(([c, cap]) => `${c}: spent ${(d.byCategory[c] || 0).toFixed(2)} / cap ${cap}`)
+        .join("; ");
+      const recs = state.recurring
+        .map((r) => `${r.name} (${r.amount}/mo, ${r.active ? "active" : "paused"})`)
+        .join("; ");
+      const goals = (state.goals || [])
+        .map((g) => `${g.name}: ${g.saved}/${g.target}`)
+        .join("; ");
+      const issues = d.activeIssues.length
+        ? d.activeIssues.map((i) => `${i.shortKind} - ${i.title} (${i.metric})`).join("; ")
+        : "None";
+
+      return [
+        "You are Trace AI, a smart, helpful, concise personal financial assistant embedded inside the Trace web app.",
+        "IMPORTANT FACTS ABOUT TRACE: Trace is 100% free to use with no paid subscription or credit card required. User transactions are stored privately in their own browser's localStorage (with CSV/JSON export).",
+        "RULES: Answer the user's ACTUAL question directly, naturally, and concisely in plain English. Do not dump a generic balance summary if they ask a general, conversational, or specific question. When financial math is needed, compute exact numbers from the live snapshot below and show the clear takeaway first.",
+        "",
+        `LIVE FINANCIAL SNAPSHOT (${m.label}, ${d.remainingDays} days left in month, Currency: ${state.currency}):`,
+        `- Current Total Balance: ${fmtMoney(d.carry.closing)} (Bank: ${fmtMoney(d.carry.accountBalances["Bank Transfer"])}, Card: ${fmtMoney(d.carry.accountBalances["Card"])}, E-Wallet: ${fmtMoney(d.carry.accountBalances["E-Wallet"])}, Cash: ${fmtMoney(d.carry.accountBalances["Cash"])})`,
+        `- Monthly Income: ${fmtMoney(d.totalIncome)} | Monthly Spend So Far: ${fmtMoney(d.totalSpent)} | Net Cashflow: ${fmtMoney(d.netCashflow, true)} (${d.savingsRate}% saved)`,
+        `- Total Budget Caps: ${fmtMoney(d.totalBudgetCap)} | Remaining Budget: ${fmtMoney(d.remainingBudget)} | Safe Daily Spend (caps): ${fmtMoney(d.safeDailyLimit)}/day`,
+        `- Spend by Type: Essential ${fmtMoney(d.byTag.Essential)}, Recurring ${fmtMoney(d.byTag.Recurring)}, Impulse ${fmtMoney(d.byTag.Impulse)}, Unexpected ${fmtMoney(d.byTag.Unexpected)}`,
+        `- Categories: ${cats}`,
+        `- Recurring Bills: ${recs}`,
+        `- Savings Goals: ${goals}`,
+        `- Bank Statement Discrepancy: ${fmtMoney(d.statementGap, true)}`,
+        `- Active Issues Flagged: ${issues}`
+      ].join("\n");
+    }
+
     async function askTraceAI(question) {
       if (!aiOpen) toggleAIPanel(true);
-      aiMessages.push({ role: "user", text: question });
+      const q = String(question || "").trim();
+      if (!q) return;
+
+      // Capture recent conversation history BEFORE pushing current message
+      const recentHistory = aiMessages
+        .slice(-8)
+        .map((msg) => ({
+          role: msg.role === "user" ? "user" : "assistant",
+          content: msg.headline ? `${msg.headline}\n${msg.text}` : msg.text
+        }));
+
+      aiMessages.push({ role: "user", text: q });
       renderAIMessages();
 
-      // Always compute exact live local financial math first
-      const localReply = computeLocalAIReply(question);
+      // Direct chat expense/income logging executes immediately & locally
+      if (/^(?:log|add|record|spent|spend|paid|bought|earned|received)\s+(?:rm|myr|usd|sgd|\$|€|£)?\s*\d+/i.test(q) && !/\b(?:if|can i|how)\b/i.test(q)) {
+        const logReply = computeLocalAIReply(q);
+        aiMessages.push({ role: "ai", ...logReply });
+        renderAIMessages();
+        return;
+      }
+
+      // Compute optional 1-click action button from local analyzer (e.g., "+ Save Goal")
+      const localCheck = computeLocalAIReply(q);
+      const systemPrompt = buildFinancialSystemPrompt();
       const apiKey = getGeminiKey();
 
-      // If user configured an optional free Gemini API key AND query isn't a direct log command, enhance with Gemini
-      if (apiKey && !/^(?:log|add|record|spent|paid)\s+/i.test(question.trim())) {
-        aiMessages.push({ role: "ai", text: "Thinking with Gemini..." });
+      // 1) Optional direct Google AI Studio Gemini API Key (if user configured one in Settings)
+      if (apiKey) {
+        const placeholder = { role: "ai", text: "Thinking..." };
+        aiMessages.push(placeholder);
         renderAIMessages();
         try {
-          const m = currentMonth();
-          const d = analyzeMonth(m);
-          const ctx = `You are Trace AI, a concise personal finance advisor. Currency: ${state.currency}. Month: ${m.label} (${d.remainingDays} days left). Balance: ${d.carry.closing.toFixed(2)}. Income: ${d.totalIncome.toFixed(2)}. Spent: ${d.totalSpent.toFixed(2)}. Net: ${d.netCashflow.toFixed(2)} (${d.savingsRate}% saved). Impulse spend: ${d.byTag.Impulse.toFixed(2)}. Budget caps total: ${d.totalBudgetCap.toFixed(2)}. Active issues: ${d.activeIssues.map((i) => i.title + " (" + i.metric + ")").join("; ")}. Keep answer crisp (max 4 short lines) with exact math.`;
+          const contents = [
+            ...recentHistory.map((h) => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: h.content }] })),
+            { role: "user", parts: [{ text: q }] }
+          ];
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `${ctx}\n\nUser question: ${question}` }] }] })
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents
+            })
           });
-          if (!res.ok) throw new Error("API error");
+          if (!res.ok) throw new Error("Gemini API error");
           const json = await res.json();
           const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!text) throw new Error("Empty reply");
-          aiMessages.pop();
-          aiMessages.push({ role: "ai", text: text.trim(), action: localReply.action });
+          if (!text) throw new Error("Empty response");
+          placeholder.text = text.trim();
+          if (localCheck.action) placeholder.action = localCheck.action;
           renderAIMessages();
           return;
         } catch {
@@ -2473,7 +2587,53 @@
         }
       }
 
-      aiMessages.push({ role: "ai", ...localReply });
+      // 2) Free Keyless Real LLM via Puter.js (Gemini 3.5 Flash-Lite / fallback default model)
+      if (typeof puter !== "undefined" && puter.ai && puter.ai.chat) {
+        const liveMsg = { role: "ai", text: "Thinking..." };
+        aiMessages.push(liveMsg);
+        renderAIMessages();
+
+        const chatPayload = [
+          { role: "system", content: systemPrompt },
+          ...recentHistory,
+          { role: "user", content: q }
+        ];
+
+        try {
+          const resp = await puter.ai.chat(chatPayload, { model: "google/gemini-3.5-flash-lite", stream: true });
+          let streamed = "";
+          for await (const part of resp) {
+            if (part && part.type === "error") throw new Error(part.message || "Stream error");
+            if (part && part.text) {
+              streamed += part.text;
+              liveMsg.text = streamed;
+              renderAIMessages();
+            }
+          }
+          if (!streamed.trim()) throw new Error("Empty stream");
+          if (localCheck.action) liveMsg.action = localCheck.action;
+          renderAIMessages();
+          return;
+        } catch {
+          // Retry once with default Puter model non-streaming if specific model failed
+          try {
+            const fallbackResp = await puter.ai.chat(chatPayload);
+            const txt = typeof fallbackResp === "string"
+              ? fallbackResp
+              : (fallbackResp?.message?.content || String(fallbackResp || ""));
+            if (txt && txt.trim()) {
+              liveMsg.text = txt.trim();
+              if (localCheck.action) liveMsg.action = localCheck.action;
+              renderAIMessages();
+              return;
+            }
+          } catch {}
+          aiMessages.pop();
+        }
+      }
+
+      // 3) Smart Local Financial Fallback (always works offline or in sandboxed previews)
+      aiMessages.push({ role: "ai", ...localCheck });
       renderAIMessages();
     }
 
