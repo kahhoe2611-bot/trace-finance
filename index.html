@@ -436,8 +436,86 @@
     </div>
   </div>
 
+  <!-- Floating Trace AI Launcher (Minimalist Dark Pill) -->
+  <button
+    type="button"
+    id="ai-launcher-btn"
+    onclick="toggleAIPanel()"
+    class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full card-dark hover:border-white/30 text-xs font-medium text-white shadow-2xl transition hover:-translate-y-0.5"
+    aria-label="Open Trace AI Financial Assistant"
+  >
+    <span class="w-5 h-5 rounded-full bg-white text-black flex items-center justify-center shrink-0">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="currentColor" />
+      </svg>
+    </span>
+    <span>Ask Trace AI</span>
+    <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">Free</span>
+  </button>
+
+  <!-- Trace AI Chat Panel -->
+  <section
+    id="ai-panel"
+    class="fixed bottom-20 right-4 sm:right-5 z-40 hidden flex-col w-[calc(100vw-2rem)] sm:w-[410px] max-h-[78vh] card-dark rounded-3xl overflow-hidden shadow-2xl"
+    aria-label="Trace AI Financial Assistant"
+  >
+    <!-- Panel Header -->
+    <div class="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between gap-2 bg-[#0a0b0e]">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl icon-tile flex items-center justify-center text-white">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#ffffff" /></svg>
+        </span>
+        <div>
+          <div class="text-sm font-semibold text-white flex items-center gap-2">
+            Trace AI
+            <span id="ai-mode-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.07] text-zinc-300">Built-in Free</span>
+          </div>
+          <div class="text-[11px] text-zinc-500">Reads your live balance, goals &amp; spend</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="toggleAISettings()" title="Optional Free Gemini API Key" class="w-7 h-7 rounded-full btn-dark flex items-center justify-center text-xs" aria-label="AI settings">⚙</button>
+        <button type="button" onclick="clearAIChat()" title="Clear chat" class="w-7 h-7 rounded-full btn-dark flex items-center justify-center text-xs" aria-label="Clear chat">↺</button>
+        <button type="button" onclick="toggleAIPanel(false)" title="Close" class="w-7 h-7 rounded-full btn-dark flex items-center justify-center text-xs" aria-label="Close AI">✕</button>
+      </div>
+    </div>
+
+    <!-- Optional Free Gemini API Key Settings Drawer -->
+    <div id="ai-settings-box" class="hidden px-5 py-3.5 border-b border-white/[0.07] bg-white/[0.02] space-y-2.5 text-xs">
+      <div class="text-zinc-300 font-medium">Optional: Free Gemini API Boost</div>
+      <p class="text-[11px] text-zinc-500 leading-relaxed">
+        Trace AI already works 100% free with zero setup for all financial math &amp; ledger questions. Want open-ended LLM chat too? Paste a free Google AI Studio key (saved only in your browser):
+      </p>
+      <div class="flex gap-2">
+        <input id="ai-gemini-key-input" type="password" placeholder="AIza... (optional)" class="input-clean flex-1 rounded-xl px-3 py-1.5 text-xs" />
+        <button type="button" onclick="saveGeminiKey()" class="btn-white px-3.5 py-1.5 rounded-full text-xs">Save</button>
+      </div>
+    </div>
+
+    <!-- Messages Feed -->
+    <div id="ai-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-[260px]"></div>
+
+    <!-- Suggested Prompts -->
+    <div id="ai-suggestions" class="px-4 pb-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+      <button type="button" onclick="askTraceAI('How much can I spend today if I set a goal of saving 10k a year?')" class="btn-dark px-3 py-1 rounded-full text-[11px] shrink-0">Save 10k/yr daily limit?</button>
+      <button type="button" onclick="askTraceAI('Can I afford RM 500 today?')" class="btn-dark px-3 py-1 rounded-full text-[11px] shrink-0">Can I afford 500?</button>
+      <button type="button" onclick="askTraceAI('Where am I leaking money?')" class="btn-dark px-3 py-1 rounded-full text-[11px] shrink-0">Where am I leaking?</button>
+      <button type="button" onclick="askTraceAI('What financial issues do I have?')" class="btn-dark px-3 py-1 rounded-full text-[11px] shrink-0">My issues?</button>
+    </div>
+
+    <!-- Input Bar (matches reference "Give any command...! ↑") -->
+    <form id="ai-chat-form" onsubmit="handleAIChatSubmit(event)" class="p-3 border-t border-white/[0.07] bg-[#0a0b0e]">
+      <div class="flex items-center gap-2 rounded-full bg-[#13151a] border border-white/[0.1] px-3.5 py-1.5 focus-within:border-white/35 transition">
+        <input id="ai-chat-input" type="text" autocomplete="off" placeholder="Ask about your money, goals, or log spend..." class="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none py-1" />
+        <button type="submit" aria-label="Send message" class="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center shrink-0 hover:opacity-90 transition">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+    </form>
+  </section>
+
   <!-- Toast Root -->
-  <div id="toast-root" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+  <div id="toast-root" class="fixed bottom-20 left-5 z-50 flex flex-col gap-2 max-w-xs pointer-events-none"></div>
 
   <script>
     // =========================================================================
@@ -949,14 +1027,30 @@
               </button>
             </div>
 
-            <!-- Glowing Centered Emblem Tile (matches center tile in reference) -->
-            <div class="mt-10 flex justify-center">
-              <button type="button" onclick="switchTab('issues')" title="Open Issue Radar" class="w-14 h-14 rounded-2xl icon-tile flex items-center justify-center hover:scale-105 transition">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 3L15.2 8.8L21 12L15.2 15.2L12 21L8.8 15.2L3 12L8.8 8.8L12 3Z" stroke="#ffffff" stroke-width="1.6" fill="rgba(255,255,255,0.12)" />
-                  <circle cx="12" cy="12" r="2.2" fill="#ffffff" />
-                </svg>
-              </button>
+            <!-- Centered Quick-Ask AI Bar (inspired by reference "Give any command...! ↑") -->
+            <div class="mt-9 max-w-lg mx-auto">
+              <form onsubmit="handleHeroAsk(event)" class="flex items-center gap-2 rounded-full bg-[#101216]/95 border border-white/[0.12] px-4 py-2 shadow-2xl focus-within:border-white/35 transition">
+                <span class="w-6 h-6 rounded-full bg-white/[0.08] flex items-center justify-center text-white shrink-0">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#ffffff" /></svg>
+                </span>
+                <input
+                  id="hero-ai-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ask Trace AI: How much can I spend today to save 10k/yr?"
+                  class="flex-1 bg-transparent text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none py-1 min-w-0"
+                />
+                <button type="submit" aria-label="Ask Trace AI" class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shrink-0 hover:opacity-90 transition">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </form>
+              <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+                <button type="button" onclick="askTraceAI('How much can I spend today if I set a goal of saving 10k a year?')" class="text-zinc-400 hover:text-white transition">Try: "Save 10k/yr daily limit?"</button>
+                <span class="text-zinc-700">·</span>
+                <button type="button" onclick="askTraceAI('Can I afford RM 500 today?')" class="text-zinc-400 hover:text-white transition">"Can I afford RM 500?"</button>
+                <span class="text-zinc-700">·</span>
+                <button type="button" onclick="askTraceAI('Where am I overspending?')" class="text-zinc-400 hover:text-white transition">"Where am I overspending?"</button>
+              </div>
             </div>
 
             <!-- Minimal Account Strip (matches logo bar in reference) -->
@@ -1955,8 +2049,442 @@
         if (e.target.id === id) { closeLogModal(); closeImportModal(); closeRecurringModal(); closeGoalModal(); }
       });
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeLogModal(); closeImportModal(); closeRecurringModal(); closeGoalModal(); } });
+    // =========================================================================
+    // TRACE AI — FREE BUILT-IN FINANCIAL ASSISTANT (+ OPTIONAL GEMINI FREE TIER)
+    // =========================================================================
+    const AI_KEY_STORAGE = "trace_ai_gemini_key_v1";
+    let aiOpen = false;
+    let aiMessages = [
+      {
+        role: "ai",
+        text: "Hi! I'm **Trace AI** — 100% free and connected directly to your live balance, budgets, and spending.",
+        bullets: [
+          "Ask: *\"How much can I spend today if I set a goal of saving 10k a year?\"*",
+          "Ask: *\"Can I afford RM 500 today?\"* or *\"Where am I leaking money?\"*",
+          "Command: *\"Log RM 25 coffee\"* to record a spend directly from chat"
+        ]
+      }
+    ];
 
+    function getGeminiKey() {
+      try { return localStorage.getItem(AI_KEY_STORAGE) || ""; } catch { return ""; }
+    }
+
+    function updateAIModeBadge() {
+      const badge = document.getElementById("ai-mode-badge");
+      if (!badge) return;
+      const hasKey = Boolean(getGeminiKey());
+      badge.textContent = hasKey ? "Gemini + Live Math" : "Built-in Free";
+    }
+
+    function toggleAIPanel(force) {
+      aiOpen = typeof force === "boolean" ? force : !aiOpen;
+      const panel = document.getElementById("ai-panel");
+      if (aiOpen) {
+        panel.classList.remove("hidden");
+        panel.classList.add("flex");
+        updateAIModeBadge();
+        renderAIMessages();
+        setTimeout(() => { const inp = document.getElementById("ai-chat-input"); if (inp) inp.focus(); }, 60);
+      } else {
+        panel.classList.add("hidden");
+        panel.classList.remove("flex");
+      }
+    }
+
+    function toggleAISettings() {
+      const box = document.getElementById("ai-settings-box");
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) {
+        document.getElementById("ai-gemini-key-input").value = getGeminiKey();
+      }
+    }
+
+    function saveGeminiKey() {
+      const key = document.getElementById("ai-gemini-key-input").value.trim();
+      try {
+        if (key) localStorage.setItem(AI_KEY_STORAGE, key);
+        else localStorage.removeItem(AI_KEY_STORAGE);
+      } catch {}
+      updateAIModeBadge();
+      document.getElementById("ai-settings-box").classList.add("hidden");
+      showToast(key ? "Gemini API key saved locally" : "Switched to Built-in Free AI");
+    }
+
+    function clearAIChat() {
+      aiMessages = aiMessages.slice(0, 1);
+      renderAIMessages();
+    }
+
+    function handleHeroAsk(e) {
+      e.preventDefault();
+      const inp = document.getElementById("hero-ai-input");
+      const q = (inp.value || "").trim();
+      if (!q) { toggleAIPanel(true); return; }
+      inp.value = "";
+      askTraceAI(q);
+    }
+
+    function handleAIChatSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById("ai-chat-input");
+      const q = (inp.value || "").trim();
+      if (!q) return;
+      inp.value = "";
+      askTraceAI(q);
+    }
+
+    // Parse human numbers like "10k", "2.5k", "RM 1,200", "$500", "15000"
+    function extractMoneyNumber(text) {
+      const cleaned = String(text || "").replace(/,/g, "");
+      const m = cleaned.match(/(?:rm|myr|usd|sgd|eur|gbp|\$|€|£)?\s*(\d+(?:\.\d+)?)\s*(k|m)?\b/i);
+      if (!m) return null;
+      let val = parseFloat(m[1]);
+      if (Number.isNaN(val)) return null;
+      const suffix = (m[2] || "").toLowerCase();
+      if (suffix === "k") val *= 1000;
+      else if (suffix === "m") val *= 1000000;
+      return val;
+    }
+
+    function extractMonthsFromText(text) {
+      const lower = String(text || "").toLowerCase();
+      const nYears = lower.match(/(\d+(?:\.\d+)?)\s*(?:year|yr)s?/);
+      if (nYears) return parseFloat(nYears[1]) * 12;
+      if (/\b(?:a year|per year|yearly|annual|annually|\/yr|\/year|1 year)\b/.test(lower)) return 12;
+      const nMonths = lower.match(/(\d+(?:\.\d+)?)\s*(?:month|mo)s?/);
+      if (nMonths) return parseFloat(nMonths[1]);
+      if (/\b(?:a month|per month|monthly|\/mo|\/month)\b/.test(lower)) return 1;
+      if (/\b(?:week|weekly|\/wk)\b/.test(lower)) return 0.25;
+      return null;
+    }
+
+    function formatAIMarkdown(str) {
+      return escapeHtml(str)
+        .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em class="text-zinc-200">$1</em>');
+    }
+
+    function renderAIMessages() {
+      const box = document.getElementById("ai-messages");
+      if (!box) return;
+      box.innerHTML = aiMessages.map((msg) => {
+        if (msg.role === "user") {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-white text-black px-3.5 py-2.5 text-xs font-medium leading-relaxed">
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[92%] rounded-2xl rounded-bl-sm bg-[#15171c] border border-white/[0.08] px-4 py-3 text-xs text-zinc-300 leading-relaxed space-y-2">
+              ${msg.headline ? `<div class="font-num text-base font-semibold text-white">${escapeHtml(msg.headline)}</div>` : ""}
+              <div>${formatAIMarkdown(msg.text)}</div>
+              ${msg.bullets && msg.bullets.length ? `
+                <ul class="space-y-1 pt-1 border-t border-white/[0.06] text-[11px] text-zinc-400">
+                  ${msg.bullets.map((b) => `<li class="flex items-start gap-1.5"><span class="text-zinc-500 mt-0.5">•</span><span>${formatAIMarkdown(b)}</span></li>`).join("")}
+                </ul>
+              ` : ""}
+              ${msg.action ? `
+                <div class="pt-1.5">
+                  <button type="button" onclick="${msg.action.onclick}" class="btn-white px-3.5 py-1.5 rounded-full text-[11px]">${escapeHtml(msg.action.label)}</button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function addGoalFromAI(name, target) {
+      state.goals.push({ id: "g-" + Date.now(), name, target: Number(target), saved: 0 });
+      saveState();
+      renderApp();
+      showToast(`Goal "${name}" added!`);
+    }
+
+    // Core Always-Free Local Financial Intelligence Engine
+    function computeLocalAIReply(rawQuery) {
+      const q = String(rawQuery || "").trim();
+      const lower = q.toLowerCase();
+      const m = currentMonth();
+      const data = analyzeMonth(m);
+      const activeRecTotal = state.recurring.filter((r) => r.active).reduce((s, r) => s + Number(r.amount), 0);
+
+      // 1. LOG EXPENSE OR INCOME DIRECTLY FROM CHAT ("log 25 coffee", "spent 40 on GrabFood")
+      const logMatch = lower.match(/^(?:log|add|record|spent|spend|paid|bought|earned|received)\s+(?:rm|myr|usd|sgd|\$|€|£)?\s*(\d+(?:\.\d+)?)\s*(?:for|on|at|from)?\s*(.+)$/i);
+      if (logMatch && !lower.includes("if ") && !lower.includes("can i") && !lower.includes("how ")) {
+        const amt = parseFloat(logMatch[1]);
+        const rawLabel = q.replace(/^(?:log|add|record|spent|spend|paid|bought|earned|received)\s+(?:rm|myr|usd|sgd|\$|€|£)?\s*\d+(?:\.\d+)?\s*(?:for|on|at|from)?\s*/i, "").trim();
+        if (amt > 0 && rawLabel.length >= 2) {
+          const isInc = /^(?:earned|received)/i.test(lower);
+          const type = isInc ? "income" : "expense";
+          const rule = matchAutoRule(rawLabel, type) || { category: isInc ? "Other Income" : "Dining & Food", tag: "Impulse" };
+          const date = `${m.key}-${String(m.currentDay || 23).padStart(2, "0")}`;
+          state.transactions.push({
+            id: "tx-ai-" + Date.now(),
+            date,
+            type,
+            merchant: rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1),
+            category: rule.category,
+            method: "Card",
+            tag: isInc ? "Essential" : rule.tag,
+            amount: Math.round(amt * 100) / 100,
+            note: "Logged via Trace AI",
+            reconciled: false
+          });
+          saveState();
+          renderApp();
+          const updated = analyzeMonth(m);
+          return {
+            headline: `Logged ${fmtMoney(amt)}`,
+            text: `Recorded **${rawLabel}** under **${rule.category}** (${isInc ? "Income" : rule.tag}).`,
+            bullets: [
+              `Updated monthly spend: **${fmtMoney(updated.totalSpent)}**`,
+              `Remaining safe daily spend: **${fmtMoney(updated.safeDailyLimit)}/day**`
+            ]
+          };
+        }
+      }
+
+      // 2. GOAL-BASED DAILY / MONTHLY SPEND ("how many/much can i spend today if i set a goal of saving 10k a year")
+      const isGoalSpendQ =
+        (lower.includes("save") || lower.includes("saving") || lower.includes("goal")) &&
+        (lower.includes("spend") || lower.includes("today") || lower.includes("daily") || lower.includes("day") || lower.includes("budget") || lower.includes("allow"));
+
+      if (isGoalSpendQ) {
+        const targetAmt = extractMoneyNumber(q) || 10000;
+        const months = extractMonthsFromText(q) || (targetAmt >= 5000 ? 12 : 1);
+        const monthlySaveTarget = targetAmt / months;
+        const monthlySpendAllowance = Math.max(0, data.totalIncome - monthlySaveTarget);
+        const idealDailyFresh = monthlySpendAllowance / m.days;
+        const remainingThisMonth = data.totalIncome - monthlySaveTarget - data.totalSpent;
+        const safeTodayThisMonth = remainingThisMonth / data.remainingDays;
+        const timeframeLabel = months === 12 ? "year" : months === 1 ? "month" : `${months} months`;
+        const goalTitle = `Save ${fmtMoney(targetAmt)} / ${timeframeLabel}`;
+
+        if (safeTodayThisMonth >= 0) {
+          return {
+            headline: `${fmtMoney(safeTodayThisMonth)} / day today`,
+            text: `To save **${fmtMoney(targetAmt)} per ${timeframeLabel}** (**${fmtMoney(monthlySaveTarget)}/mo**), you can safely spend **${fmtMoney(safeTodayThisMonth)}/day** for the remaining **${data.remainingDays} days** of ${m.short}.`,
+            bullets: [
+              `Monthly income: **${fmtMoney(data.totalIncome)}** − Savings target: **${fmtMoney(monthlySaveTarget)}** = **${fmtMoney(monthlySpendAllowance)}** max monthly spend`,
+              `Already spent in ${m.short}: **${fmtMoney(data.totalSpent)}** → **${fmtMoney(remainingThisMonth)}** left to spend this month`,
+              `Fresh month benchmark: **${fmtMoney(idealDailyFresh)}/day** (or **${fmtMoney(Math.max(0, (monthlySpendAllowance - activeRecTotal) / m.days))}/day** after fixed bills of ${fmtMoney(activeRecTotal)})`
+            ],
+            action: {
+              label: `+ Save "${goalTitle}" to Goals`,
+              onclick: `addGoalFromAI('${escapeHtml(goalTitle).replace(/'/g, "")}', ${targetAmt})`
+            }
+          };
+        }
+        const shortfall = Math.abs(remainingThisMonth);
+        return {
+          headline: `${fmtMoney(0)} / day left (${fmtMoney(shortfall)} over)`,
+          text: `To hit **${fmtMoney(targetAmt)} per ${timeframeLabel}** (**${fmtMoney(monthlySaveTarget)}/mo**), your ${m.short} spending (**${fmtMoney(data.totalSpent)}**) is already **${fmtMoney(shortfall)}** above your monthly allowance (**${fmtMoney(monthlySpendAllowance)}**).`,
+          bullets: [
+            `Starting next month, keep total spend under **${fmtMoney(idealDailyFresh)}/day**`,
+            `Quickest fix: trim your **${fmtMoney(data.byTag.Impulse)}** impulse spend or pause unused bills (**RM 148/mo**)`
+          ],
+          action: {
+            label: `+ Track "${goalTitle}" Goal`,
+            onclick: `addGoalFromAI('${escapeHtml(goalTitle).replace(/'/g, "")}', ${targetAmt})`
+          }
+        };
+      }
+
+      // 3. GENERAL SAFE DAILY SPEND ("how much can i spend today", "daily limit", "left to spend")
+      if (/(?:spend today|daily limit|daily budget|safe to spend|left to spend|how much.*today|how many.*today)/.test(lower)) {
+        const leftByIncome = Math.max(0, data.netCashflow);
+        return {
+          headline: `${fmtMoney(data.safeDailyLimit)} / day`,
+          text: `Based on your monthly budget caps (**${fmtMoney(data.totalBudgetCap)}**), your safe daily limit for the last **${data.remainingDays} days** of ${m.short} is **${fmtMoney(data.safeDailyLimit)}/day**.`,
+          bullets: [
+            `Budget headroom left: **${fmtMoney(data.remainingBudget)}** (spent ${fmtMoney(data.totalSpent)})`,
+            `Cashflow headroom (Income − Spend): **${fmtMoney(leftByIncome)}** (**${fmtMoney(leftByIncome / data.remainingDays)}/day** if saving 0%)`,
+            `Want to factor in a savings target? Ask: *"How much can I spend today to save 10k a year?"*`
+          ]
+        };
+      }
+
+      // 4. AFFORDABILITY CHECK ("can i afford RM 500", "should i buy 1200 phone")
+      if (/(?:can i afford|can i buy|should i buy|afford|can i spend)/.test(lower)) {
+        const price = extractMoneyNumber(q);
+        if (price && price > 0) {
+          const newNet = data.netCashflow - price;
+          const newRemBudget = data.remainingBudget - price;
+          const newDaily = Math.max(0, newRemBudget / data.remainingDays);
+          const verdict = newRemBudget >= 0
+            ? "Yes — fits your budget"
+            : newNet >= 0
+              ? "Caution — breaks budget cap"
+              : "Not recommended — causes deficit";
+          return {
+            headline: verdict,
+            text: `Spending **${fmtMoney(price)}** today would leave your ${m.short} net cashflow at **${fmtMoney(newNet, true)}** and drop your safe daily limit to **${fmtMoney(newDaily)}/day**.`,
+            bullets: [
+              `Current bank & wallet balance: **${fmtMoney(data.carry.closing)}** → after purchase: **${fmtMoney(data.carry.closing - price)}**`,
+              newRemBudget < 0
+                ? `This puts you **${fmtMoney(Math.abs(newRemBudget))}** over your monthly budget cap.`
+                : `You still keep **${fmtMoney(newRemBudget)}** of monthly budget cushion.`
+            ]
+          };
+        }
+      }
+
+      // 5. HOW LONG TO SAVE X / GOAL TIMELINE ("how long to save 20k", "when will i reach 50k")
+      if (/(?:how long|when will|months to save|time to save|reach)/.test(lower)) {
+        const target = extractMoneyNumber(q) || 20000;
+        const monthlyNet = data.netCashflow;
+        if (monthlyNet <= 0) {
+          return {
+            headline: "Currently in deficit",
+            text: `At your current net cashflow (**${fmtMoney(monthlyNet, true)}/mo**), savings aren't growing yet. Cutting half your impulse spend (**${fmtMoney(data.byTag.Impulse * 0.5)}/mo**) turns it positive.`,
+            action: { label: "Open 90-Day Forecast →", onclick: "toggleAIPanel(false); openPlanSub('forecast')" }
+          };
+        }
+        const monthsNeeded = Math.ceil(target / monthlyNet);
+        const fastMonthly = monthlyNet + data.byTag.Impulse * 0.5;
+        const fastMonths = Math.ceil(target / fastMonthly);
+        return {
+          headline: `~${monthsNeeded} months (${(monthsNeeded / 12).toFixed(1)} yrs)`,
+          text: `At your current savings pace (**${fmtMoney(monthlyNet)}/mo**), saving **${fmtMoney(target)}** takes about **${monthsNeeded} months**.`,
+          bullets: [
+            `If you cut 50% of impulse spends (**+${fmtMoney(data.byTag.Impulse * 0.5)}/mo**), you reach it in **~${fastMonths} months**!`,
+            `Current savings rate: **${data.savingsRate}%** of income`
+          ],
+          action: { label: `+ Add ${fmtMoney(target)} Goal`, onclick: `addGoalFromAI('Save ${fmtMoney(target)}', ${target})` }
+        };
+      }
+
+      // 6. ISSUES, ERRORS, LEAKS, OVERSPENDING, BANK CHECK
+      if (/(?:issue|problem|error|leak|overspend|wrong|double|duplicate|bank|mismatch|fix|audit|alert)/.test(lower)) {
+        if (!data.activeIssues.length) {
+          return {
+            headline: "Everything looks clean ✓",
+            text: `No active financial issues, double charges, or budget overruns detected in ${m.label}.`,
+            bullets: [`Net cashflow: **${fmtMoney(data.netCashflow, true)}** (${data.savingsRate}% saved)`]
+          };
+        }
+        return {
+          headline: `${data.activeIssues.length} issues found`,
+          text: `Here are the biggest financial leaks and errors in **${m.label}**:`,
+          bullets: data.activeIssues.slice(0, 4).map((i) => `**${i.shortKind}:** ${i.title} (${i.metric})`),
+          action: { label: "Inspect & Fix in Issue Radar →", onclick: "toggleAIPanel(false); switchTab('issues')" }
+        };
+      }
+
+      // 7. HOW CAN I SAVE MORE / TIPS / CUT SPENDING
+      if (/(?:save more|reduce|cut|tip|advice|improve|optimize|better)/.test(lower)) {
+        const cut50 = data.byTag.Impulse * 0.5;
+        const unused = state.recurring.filter((r) => r.active && /unused|stream|news/i.test(r.name)).reduce((s, r) => s + r.amount, 0);
+        const topOverCat = Object.entries(state.budgets)
+          .map(([cat, cap]) => ({ cat, over: (data.byCategory[cat] || 0) - cap }))
+          .filter((x) => x.over > 0)
+          .sort((a, b) => b.over - a.over)[0];
+        const totalLift = cut50 + unused;
+        return {
+          headline: `Save +${fmtMoney(totalLift * 12)} / year`,
+          text: `Based on your real ${m.short} ledger, here are the fastest wins without hurting essentials:`,
+          bullets: [
+            `Halve impulse spending (**${fmtMoney(data.byTag.Impulse)}/mo**) → saves **${fmtMoney(cut50)}/mo**`,
+            unused > 0 ? `Cancel low-use subscriptions → saves **${fmtMoney(unused)}/mo** (**${fmtMoney(unused * 12)}/yr**)` : `Review recurring bills (**${fmtMoney(activeRecTotal)}/mo**)`,
+            topOverCat ? `Bring **${topOverCat.cat}** back within cap → saves **${fmtMoney(topOverCat.over)}/mo**` : `Keep all categories under cap`
+          ],
+          action: { label: "Simulate in 90-Day Forecast →", onclick: "toggleAIPanel(false); openPlanSub('forecast')" }
+        };
+      }
+
+      // 8. CATEGORY OR MERCHANT SPECIFIC QUESTION ("how much on dining / food / coffee / shopping / grab")
+      const catMatch = Object.keys(state.budgets).find((c) => lower.includes(c.toLowerCase().split(" ")[0]));
+      if (catMatch || /(?:food|coffee|dining|grocer|transport|grab|shop|sub|rent|health|biggest|top expense)/.test(lower)) {
+        if (lower.includes("biggest") || lower.includes("largest") || lower.includes("top expense")) {
+          const sorted = [...data.expenses].sort((a, b) => b.amount - a.amount).slice(0, 3);
+          return {
+            headline: sorted[0] ? `${sorted[0].merchant} (${fmtMoney(sorted[0].amount)})` : "No expenses yet",
+            text: `Your largest expenses in **${m.label}**:`,
+            bullets: sorted.map((t) => `**${t.merchant}** — ${fmtMoney(t.amount)} (${t.category}, ${fmtShortDate(t.date)})`)
+          };
+        }
+        const resolvedCat = catMatch || (lower.includes("food") || lower.includes("coffee") ? "Dining & Food" : lower.includes("grab") ? "Transport" : lower.includes("shop") ? "Shopping" : lower.includes("sub") ? "Subscriptions" : lower.includes("rent") ? "Housing" : null);
+        if (resolvedCat) {
+          const spent = data.byCategory[resolvedCat] || 0;
+          const cap = state.budgets[resolvedCat] || 0;
+          const count = data.expenses.filter((t) => t.category === resolvedCat).length;
+          return {
+            headline: `${fmtMoney(spent)} on ${resolvedCat}`,
+            text: `You logged **${count}** transactions in **${resolvedCat}** this month (monthly cap: **${fmtMoney(cap)}**).`,
+            bullets: [
+              spent > cap && cap > 0 ? `Currently **${fmtMoney(spent - cap)} over budget**.` : `You still have **${fmtMoney(Math.max(0, cap - spent))}** remaining in this cap.`
+            ],
+            action: { label: `Trace ${resolvedCat} →`, onclick: `toggleAIPanel(false); filterSpendByCategory('${escapeHtml(resolvedCat)}')` }
+          };
+        }
+      }
+
+      // 9. FORECAST / BALANCE / SUMMARY FALLBACK
+      return {
+        headline: `${fmtMoney(data.carry.closing)} Balance`,
+        text: `In **${m.label}**, you earned **${fmtMoney(data.totalIncome)}**, spent **${fmtMoney(data.totalSpent)}**, and saved **${data.savingsRate}%** (**${fmtMoney(data.netCashflow, true)}**).`,
+        bullets: [
+          `Safe daily spend right now: **${fmtMoney(data.safeDailyLimit)}/day** (${data.remainingDays} days left)`,
+          `Active issues flagged: **${data.activeIssues.length}**`,
+          `Try asking: *"How much can I spend today if I want to save 10k a year?"* or *"Can I afford RM 400?"*`
+        ]
+      };
+    }
+
+    async function askTraceAI(question) {
+      if (!aiOpen) toggleAIPanel(true);
+      aiMessages.push({ role: "user", text: question });
+      renderAIMessages();
+
+      // Always compute exact live local financial math first
+      const localReply = computeLocalAIReply(question);
+      const apiKey = getGeminiKey();
+
+      // If user configured an optional free Gemini API key AND query isn't a direct log command, enhance with Gemini
+      if (apiKey && !/^(?:log|add|record|spent|paid)\s+/i.test(question.trim())) {
+        aiMessages.push({ role: "ai", text: "Thinking with Gemini..." });
+        renderAIMessages();
+        try {
+          const m = currentMonth();
+          const d = analyzeMonth(m);
+          const ctx = `You are Trace AI, a concise personal finance advisor. Currency: ${state.currency}. Month: ${m.label} (${d.remainingDays} days left). Balance: ${d.carry.closing.toFixed(2)}. Income: ${d.totalIncome.toFixed(2)}. Spent: ${d.totalSpent.toFixed(2)}. Net: ${d.netCashflow.toFixed(2)} (${d.savingsRate}% saved). Impulse spend: ${d.byTag.Impulse.toFixed(2)}. Budget caps total: ${d.totalBudgetCap.toFixed(2)}. Active issues: ${d.activeIssues.map((i) => i.title + " (" + i.metric + ")").join("; ")}. Keep answer crisp (max 4 short lines) with exact math.`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `${ctx}\n\nUser question: ${question}` }] }] })
+          });
+          if (!res.ok) throw new Error("API error");
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("Empty reply");
+          aiMessages.pop();
+          aiMessages.push({ role: "ai", text: text.trim(), action: localReply.action });
+          renderAIMessages();
+          return;
+        } catch {
+          aiMessages.pop();
+        }
+      }
+
+      aiMessages.push({ role: "ai", ...localReply });
+      renderAIMessages();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeLogModal(); closeImportModal(); closeRecurringModal(); closeGoalModal();
+        if (aiOpen) toggleAIPanel(false);
+      }
+    });
+
+    updateAIModeBadge();
     renderApp();
   </script>
 </body>
